@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RoDiT: Dense Rotation Inference from Video Diffusion Transformers</title>
+<meta name="description" content="RoDiT reads out dense per-pixel rotations from video diffusion transformer features in a single forward pass and lifts point tracking to dense SE(3) tracking.">
+<meta property="og:title" content="RoDiT: Dense Rotation Inference from Video Diffusion Transformers">
+<meta property="og:description" content="Dense per-pixel rotations and SE(3) tracks from monocular video, read out of a pretrained video DiT.">
+<meta property="og:image" content="assets/img/fig1_teaser.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=11">
+</head>
+<body>
+
+<!-- ───────────── Navigation ───────────── -->
+<header class="nav" id="nav">
+  <a class="brand" href="#top">
+    <span class="brand-name">RoDiT</span>
+    <span class="brand-sub">Dense Rotation from Video DiTs</span>
+  </a>
+  <nav class="nav-links" id="navLinks">
+    <a href="#top" class="active">Home</a>
+    <a href="#demo">Demo</a>
+    <a href="#gallery">Results</a>
+    <a href="#method">Method</a>
+    <a href="#" class="ext" data-todo="paper">Paper<span class="arr">↗</span></a>
+    <a href="#" class="icon" data-todo="code" aria-label="Code on GitHub">
+      <svg viewBox="0 0 16 16" width="26" height="26" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+    </a>
+  </nav>
+  <button class="burger" id="burger" aria-label="Menu"><span></span><span></span></button>
+</header>
+
+<!-- ───────────── Hero ───────────── -->
+<section class="hero" id="top">
+  <div class="hero-grid">
+    <div class="hero-content">
+      <h1 class="hero-title"><span class="g-rodit">RoDiT</span>: Dense <span class="g-ro">Ro</span>tation Inference from Video <span class="g-di">Di</span>ffusion <span class="g-t">T</span>ransformers</h1>
+      <p class="hero-desc">
+        Video diffusion transformers already <b>know how things rotate</b>. RoDiT reads out
+        <b>dense per-pixel rotations</b> from their features in a single forward pass and, together with an
+        off-the-shelf 4D foundation model, lifts point tracking to <b>dense SE(3) tracking</b>.
+      </p>
+    </div>
+    <div class="p3d hero-player" id="heroPlayer" data-clip="robot2_g1_wbt_brainco_pick_up_cushion">
+      <div class="hp-top">
+        <figure class="p3d-vid"><video data-role="input" muted playsinline preload="auto" poster="assets/video/demo/robot2_g1_wbt_brainco_pick_up_cushion.jpg"></video><figcaption>Input video</figcaption></figure>
+        <figure class="p3d-vid"><video data-role="rot" muted playsinline preload="auto"></video><figcaption class="with-cbar">Rotation field <span class="cbar" title="Colour = rotation angle of each pixel since the start of its 49-frame window (plasma). Below 4° no colour; full colour from 24°."><span class="cb-l">0°</span><i></i><span class="cb-r">45°+</span></span></figcaption></figure>
+      </div>
+      <figure class="p3d-stage"><div class="p3d-canvas"></div><figcaption>SE(3) tracks in 4D <span class="hint">drag to orbit · scroll to zoom</span></figcaption>
+        <button class="p3d-reset" title="Reset view">⟲</button></figure>
+      <div class="p3d-ctrl"><button class="p3d-play" aria-label="Play / pause"><span class="i-play">▶</span><span class="i-pause">❚❚</span></button>
+        <input type="range" min="0" max="119" value="0" step="1" aria-label="Frame"><span class="p3d-frame">Frame 1 / 120</span></div>
+    </div>
+  </div>
+</section>
+
+<main>
+
+<!-- ───────────── Interactive demo ───────────── -->
+<section class="section" id="demo">
+  <div class="wrap wide">
+    <p class="kicker reveal">Results</p>
+    <h2 class="display sm reveal">Interactive demo</h2>
+    <p class="lead reveal">Pick a video. The 3D view shows RoDiT-14B's SE(3) tracks in the reconstructed 4D scene: each tracked point carries its trajectory and its xyz frame. The input video and the dense rotation field on the left play on the same clock; drag the bar to scrub, drag the scene to orbit.</p>
+    <div class="tabs reveal" id="demoTabs">
+      <button class="on" data-clip="robot2_g1_dex1_organizetools" data-cap="G1 humanoid with dexterous hands sorting tools on a pegboard.">Organize tools</button>
+      <button data-clip="robot2_aloha_static_towel" data-cap="ALOHA bimanual arms folding a towel.">Fold towel</button>
+      <button data-clip="robot2_g1_wbt_brainco_put_sink_towel" data-cap="G1 humanoid placing a towel in a sink.">Sink towel</button>
+      <button data-clip="robot2_g1_dex1_open_bottle_cap" data-cap="G1 humanoid unscrewing a bottle cap.">Bottle cap</button>
+      <button data-clip="hand2_piano_2" data-cap="Hands playing the piano.">Piano</button>
+      <button data-clip="hand2_knead_2" data-cap="Hands kneading dough.">Kneading</button>
+      <button data-clip="hand2_guitar_1" data-cap="Hands playing the guitar.">Guitar</button>
+    </div>
+    <div class="p3d demo-player reveal" id="demoPlayer">
+      <div class="demo-body">
+      <div class="demo-side">
+        <figure class="p3d-vid"><video data-role="input" muted playsinline preload="auto"></video><figcaption>Input video</figcaption></figure>
+        <figure class="p3d-vid"><video data-role="rot" muted playsinline preload="auto"></video><figcaption>Rotation field</figcaption></figure>
+      </div>
+      <figure class="p3d-stage"><div class="p3d-canvas"></div>
+        <span class="stage-tag">SE(3) tracks in 4D</span>
+        <button class="p3d-reset" title="Reset view">⟲</button>
+        <div class="p3d-spin"></div>
+      </figure>
+      </div>
+      <div class="p3d-ctrl"><button class="p3d-play" aria-label="Play / pause"><span class="i-play">▶</span><span class="i-pause">❚❚</span></button>
+        <input type="range" min="0" max="119" value="0" step="1" aria-label="Frame"><span class="p3d-frame">Frame 1 / 120</span></div>
+      <p class="demo-cap" id="demoCaption"></p>
+    </div>
+    <div class="pitch">
+      <div class="pitch-card reveal">
+        <div class="stat"><span class="num" data-count="27">27</span><span class="unit">%</span></div>
+        <h3>Lower rotation error</h3>
+        <p>Per-pixel rotation error drops from 31.4° (MoSE3) to <b>22.9°</b> across six real-world datasets, with better 2D and 3D tracking too.</p>
+      </div>
+      <div class="pitch-card reveal">
+        <div class="stat"><span class="num" data-count="2.4" data-dec="1">2.4</span><span class="unit">×</span></div>
+        <h3>Faster on long videos</h3>
+        <p>On 786-frame videos even RoDiT-14B is 2.4× faster than the 2B MoSE3 and needs 2.3× less peak memory. Cost grows linearly with length.</p>
+      </div>
+      <div class="pitch-card reveal">
+        <div class="stat"><span class="num">1</span><span class="unit">st</span></div>
+        <h3>Real dense SE(3) labels</h3>
+        <p><b>RoDiT-Real</b> turns human–object interaction datasets into per-pixel SE(3) supervision for rigid, articulated and human motion, with no extra annotation.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ───────────── Gallery ───────────── -->
+<section class="section" id="gallery">
+  <div class="wrap">
+    <div class="gal-head">
+      <div>
+        <p class="kicker reveal">More results</p>
+        <h2 class="display sm reveal">RoDiT in the wild</h2>
+        <p class="lead reveal">RoDiT-14B on robot manipulation, hands, animals and in-the-wild footage. Switch between sparse SE(3) frames on chosen points and the dense SE(3) field.</p>
+      </div>
+      <div class="seg reveal" id="modeSeg" role="tablist">
+        <button class="on" data-mode="sparse">SE(3) frames</button>
+        <button data-mode="dense">Dense SE(3)</button>
+      </div>
+    </div>
+    <div class="tabs reveal" id="galTabs" role="tablist">
+      <button class="on" data-cat="robot">Robots</button>
+      <button data-cat="hand">Hands</button>
+      <button data-cat="animal">Animals</button>
+      <button data-cat="wild">In the wild</button>
+    </div>
+    <div class="gal-grid" id="galGrid"></div>
+  </div>
+</section>
+
+<!-- ───────────── More qualitative results (sparse only) ───────────── -->
+<section class="section" id="qual">
+  <div class="wrap">
+    <p class="kicker reveal">More results</p>
+    <h2 class="display sm reveal">More qualitative results</h2>
+    <p class="lead reveal">RoDiT-14B, SE(3) frames on selected points. On these clips the selected points are tracked well, but the dense field has many wrong tracks, so only the selected points are shown.</p>
+    <div class="gal-grid">
+      <div class="gal-item"><video class="lazy" muted loop playsinline preload="none" poster="assets/video/qual/davischal_kart-turn.jpg" data-src="assets/video/qual/davischal_kart-turn.mp4"></video><span class="cap">Go-kart turn</span></div>
+      <div class="gal-item"><video class="lazy" muted loop playsinline preload="none" poster="assets/video/qual/davischal_turtle.jpg" data-src="assets/video/qual/davischal_turtle.mp4"></video><span class="cap">Sea turtle</span></div>
+      <div class="gal-item"><video class="lazy" muted loop playsinline preload="none" poster="assets/video/qual/davis_libby.jpg" data-src="assets/video/qual/davis_libby.mp4"></video><span class="cap">Dog running</span></div>
+      <div class="gal-item"><video class="lazy" muted loop playsinline preload="none" poster="assets/video/qual/davis_upside-down.jpg" data-src="assets/video/qual/davis_upside-down.mp4"></video><span class="cap">Amusement ride</span></div>
+      <div class="gal-item"><video class="lazy" muted loop playsinline preload="none" poster="assets/video/qual/davisdev_mtb-race.jpg" data-src="assets/video/qual/davisdev_mtb-race.mp4"></video><span class="cap">Mountain bike</span></div>
+      <div class="gal-item"><video class="lazy" muted loop playsinline preload="none" poster="assets/video/qual/px3_pan_flip_chef.jpg" data-src="assets/video/qual/px3_pan_flip_chef.mp4"></video><span class="cap">Chef flipping a pan</span></div>
+      <div class="gal-item"><video class="lazy" muted loop playsinline preload="none" poster="assets/video/qual/px3_wrench_solar.jpg" data-src="assets/video/qual/px3_wrench_solar.mp4"></video><span class="cap">Wrench on a solar panel</span></div>
+      <div class="gal-item"><video class="lazy" muted loop playsinline preload="none" poster="assets/video/qual/01_purple_chair.jpg" data-src="assets/video/qual/01_purple_chair.mp4"></video><span class="cap">Anime · seated</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ───────────── Comparison ───────────── -->
+<section class="section" id="compare">
+  <div class="wrap">
+    <p class="kicker reveal">Comparison</p>
+    <h2 class="display sm reveal">RoDiT vs. MoSE3</h2>
+    <p class="lead reveal">The same query points tracked by RoDiT-14B and by MoSE3, the strongest prior method for dense SE(3) motion. MoSE3 fits rotations to reconstructed 3D tracks; RoDiT reads them from the video DiT.</p>
+    
+    <div class="cmp-stage reveal">
+      <video id="cmpVideo" class="lazy" muted loop playsinline data-src="assets/video/compare/hot3d_carton_oj_3way.mp4" poster="assets/video/compare/hot3d_carton_oj_3way.jpg"></video>
+    </div>
+    <p class="demo-cap reveal" id="cmpCap">HOT3D, a hand turning a juice carton: ground truth | RoDiT-14B | MoSE3. RoDiT's frames follow the ground-truth orientation; in the second half MoSE3's frames turn the wrong way (the green axis lies flat instead of pointing up). Rotation error vs. ground truth: 15.8° (RoDiT) vs. 79.4° (MoSE3).</p>
+  </div>
+</section>
+
+<!-- ───────────── The research ───────────── -->
+<section class="section" id="research">
+  <div class="wrap">
+    <p class="kicker reveal">The research</p>
+    <h2 class="display reveal">Rotations are a missing piece of 4D reconstruction.<br class="hide-sm"> We read them out of a video generator.</h2>
+    <p class="lead reveal">
+      Point trajectories describe motion by displacement, leaving out how surfaces turn. Existing methods fit
+      rotations to reconstructed 3D tracks, so coherent depth errors are mistaken for physical rotation, and
+      small objects suffer most. RoDiT takes the opposite route: it infers rotation directly from a pretrained
+      video DiT and uses it to constrain the geometry.
+    </p>
+
+    <figure class="paper-fig reveal">
+      <img src="assets/img/fig1_teaser.jpg" alt="RoDiT teaser: oriented 4D reconstructions, SE(3) tracks and dense rotation fields" loading="lazy">
+      <figcaption><b>RoDiT recovers dense per-pixel rotations from monocular video.</b> Top: oriented 4D reconstructions with SE(3) trajectories; each inset shows the dense rotation field of one frame. Bottom: SE(3) tracks and dense rotations.</figcaption>
+    </figure>
+
+  </div>
+</section>
+
+<!-- ───────────── Method ───────────── -->
+<section class="section" id="method">
+  <div class="wrap">
+    <p class="kicker reveal">Approach</p>
+    <h2 class="display sm reveal">Infer rotation, then constrain geometry</h2>
+    <figure class="paper-fig reveal">
+      <img src="assets/img/fig2_method_pipeline.jpg" alt="RoDiT pipeline" loading="lazy">
+      <figcaption><b>Overview.</b> The Rotation Field Transformer predicts dense orientations and rigidity embeddings from video diffusion features. Rotation-Geometry Fusion combines them with the 2D tracks, 3D points and camera poses of a frozen 4D reconstruction model to recover per-pixel SE(3) motion and refine 3D trajectories.</figcaption>
+    </figure>
+    <div class="three">
+      <div class="reveal">
+        <span class="step">01</span>
+        <h3>Rotation Field Transformer</h3>
+        <p>Reads intermediate features (hidden states, attention queries and keys) of a pretrained Wan2.1 DiT at a single noise level and predicts a rotation and a rigidity embedding for every pixel of every frame. The fields do not depend on the query, so any pixel and reference frame comes for free.</p>
+      </div>
+      <div class="reveal">
+        <span class="step">02</span>
+        <h3>Rotation-Geometry Fusion</h3>
+        <p>A frozen 4D model (π<sup>4</sup>) supplies camera poses, 2D tracks and metric 3D points. RGF pools the predicted rotations over soft rigid groups, solves translation along the observed camera rays and refines 3D structure with rotations held fixed.</p>
+      </div>
+      <div class="reveal">
+        <span class="step">03</span>
+        <h3>RoDiT-Real</h3>
+        <p>Pose annotations of hand–object datasets (HOT3D, ARCTIC, …) are converted into dense per-pixel rotation labels by assigning each visible surface point to its rigid part, so the model learns from real video, not only synthetic scenes.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ───────────── Results ───────────── -->
+<section class="section" id="results">
+  <div class="wrap">
+    <p class="kicker reveal">Benchmark</p>
+    <h2 class="display sm reveal">RoDiT-Bench: 200 real-world clips, six datasets</h2>
+    <p class="lead reveal">HOT3D, HO3D, YCBInEOAT, iTACO, ADT and Argoverse 2: hand-held and robot-manipulated objects, articulated objects, egocentric and driving scenes with camera motion.</p>
+    <div class="table-wrap reveal">
+      <table class="res">
+        <thead>
+          <tr><th rowspan="2">Method</th><th colspan="3">Rotation</th><th colspan="2">Tracking</th><th colspan="2">Motion separation</th></tr>
+          <tr><th>RRE<sub>pix</sub> (°) ↓</th><th>AUC<sub>r</sub> ↑</th><th>RRE<sub>obj</sub> (°) ↓</th><th>2D err (%) ↓</th><th>3D err/d ↓</th><th>|β| ↓</th><th>leak s→m ↓</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Track4World-Pi3</td><td>51.7</td><td>0.253</td><td>49.9</td><td>7.34</td><td>0.937</td><td>1.042</td><td>0.074</td></tr>
+          <tr><td>Track4World-DA3</td><td>52.9</td><td>0.243</td><td>50.0</td><td>7.46</td><td>0.971</td><td>1.137</td><td>0.087</td></tr>
+          <tr><td>4RC</td><td>51.8</td><td>0.304</td><td>50.5</td><td>7.70</td><td>0.945</td><td>1.066</td><td>0.070</td></tr>
+          <tr><td>V-DPM</td><td>47.6</td><td>0.315</td><td>46.3</td><td>3.40</td><td>0.534</td><td>0.873</td><td>0.055</td></tr>
+          <tr><td>Any4D</td><td>57.1</td><td>0.261</td><td>55.4</td><td>8.80</td><td>0.919</td><td>0.958</td><td>0.107</td></tr>
+          <tr><td>ProxyPose</td><td>–</td><td>–</td><td>50.8</td><td>–</td><td>–</td><td>–</td><td>–</td></tr>
+          <tr><td>MoSE3 (kNN)</td><td>37.8</td><td>0.373</td><td>35.0</td><td>2.11</td><td>0.409</td><td class="s2">0.564</td><td>0.048</td></tr>
+          <tr><td>MoSE3</td><td>31.4</td><td>0.445</td><td>32.6</td><td>2.11</td><td>0.409</td><td>0.632</td><td>0.092</td></tr>
+          <tr class="ours"><td>RoDiT-1.3B</td><td class="s2">28.1</td><td class="s2">0.447</td><td class="s2">32.3</td><td class="s2">1.91</td><td class="s2">0.400</td><td>0.622</td><td class="s2">0.009</td></tr>
+          <tr class="ours"><td>RoDiT-14B</td><td class="s1">22.9</td><td class="s1">0.504</td><td class="s1">29.4</td><td class="s1">1.89</td><td class="s1">0.379</td><td class="s1">0.480</td><td class="s1">0.007</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note reveal"><span class="sw s1"></span>best <span class="sw s2"></span>second best. Scaling the backbone from 1.3B to 14B improves every metric under an identical recipe.</p>
+
+    <div class="two-figs">
+      <figure class="paper-fig reveal">
+        <img src="assets/img/fig3_cost.jpg" alt="Computational cost versus input length" loading="lazy">
+        <figcaption><b>Cost vs. video length.</b> Inference time, compute and peak GPU memory for dense SE(3) estimation of all query-frame pixels. RoDiT grows linearly; MoSE3 needs 193× more compute for a 16× longer input.</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- ───────────── Why it works ───────────── -->
+<section class="section" id="why">
+  <div class="wrap split">
+    <h3 class="split-title reveal">Why read rotation from a video DiT?</h3>
+    <div class="split-body">
+      <p class="reveal">A rigid fit to 3D tracks absorbs a spatially coherent depth tilt as an out-of-plane rotation. Its error scales as <i>ε<sub>z</sub></i> / (<i>r</i>/<i>z</i>): it cannot be averaged out with more points and grows for parts with small angular extent. Accordingly, RoDiT's advantage over MoSE3 grows from 5.1° on the largest objects to 10.7° on the smallest. Per degree of depth tilt, a rigid fit's error grows by 0.79°, RoDiT's by only 0.08–0.09°.</p>
+      <p class="reveal">An identical attentive probe on frozen backbones shows that video DiT features encode 3D rotation far better than geometry or image foundation models. The signal peaks in the middle blocks at a low noise level (σ = 0.20) and needs no iterative denoising.</p>
+      <div class="mini-figs reveal">
+        <figure class="paper-fig"><img src="assets/img/fig5_probing.jpg" alt="Probing rotation from DiT" loading="lazy"><figcaption>Probe error over blocks and noise levels.</figcaption></figure>
+        <figure class="paper-fig"><img src="assets/img/app_objsize.jpg" alt="Rotation error vs object size" loading="lazy"><figcaption>Rotation error vs. object size.</figcaption></figure>
+      </div>
+      <h4 class="fail-title reveal">Failure cases</h4>
+      <p class="reveal">RoDiT-14B, shown without the track filtering used elsewhere on this page.</p>
+      <div class="fail reveal">
+        <div class="fail-row">
+          <div class="gal-item"><video class="lazy" muted loop playsinline preload="none" poster="assets/video/fail/px3_potter_vase.jpg" data-src="assets/video/fail/px3_potter_vase_sparse.mp4"></video><span class="cap">SE(3) frames</span></div>
+          <div class="gal-item"><video class="lazy" muted loop playsinline preload="none" poster="assets/video/fail/px3_potter_vase.jpg" data-src="assets/video/fail/px3_potter_vase_dense.mp4"></video><span class="cap">Dense SE(3)</span></div>
+        </div>
+        <p class="fail-cap"><b>Vase on a potter’s wheel.</b> The vase is rotationally symmetric and nearly textureless, so its spin barely changes its appearance: RoDiT does not recover the rotation, and the fast clay-covered hands get scrambled tracks in the dense field.</p>
+        <div class="fail-row">
+          <div class="gal-item"><video class="lazy" muted loop playsinline preload="none" poster="assets/video/fail/px3_spin_top_kid.jpg" data-src="assets/video/fail/px3_spin_top_kid_sparse.mp4"></video><span class="cap">SE(3) frames</span></div>
+          <div class="gal-item"><video class="lazy" muted loop playsinline preload="none" poster="assets/video/fail/px3_spin_top_kid.jpg" data-src="assets/video/fail/px3_spin_top_kid_dense.mp4"></video><span class="cap">Dense SE(3)</span></div>
+        </div>
+        <p class="fail-cap"><b>Spinning top.</b> The top is small, blurred and spins much faster than the frame rate: RoDiT does not recover its spin. Points on the child are tracked.</p>
+      </div>
+      <p class="reveal">Limitations: RoDiT is not an end-to-end SE(3) model. It recovers translation from π<sup>4</sup> tracks and inherits their errors, and it still runs a multi-billion-parameter video backbone.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ───────────── Citation ───────────── -->
+<section class="section" id="cite">
+  <div class="wrap">
+    <p class="kicker reveal">Citation</p>
+    <div class="bib reveal">
+      <button class="copy" id="copyBib">Copy</button>
+<pre id="bibText">@misc{rodit2027,
+  title     = {RoDiT: Dense Rotation Inference from Video Diffusion Transformers},
+  author    = {Anonymous},
+  year      = {2027}
+}</pre>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="footer">
+  <span>© 2026 RoDiT authors</span>
+  <span class="foot-links"><a href="#top">Back to top</a><a href="#" data-todo="paper">Paper</a><a href="#" data-todo="code">Code</a></span>
+</footer>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script src="main.js?v=11"></script>
+<script type="module" src="demo3d.js?v=11"></script>
+</body>
+</html>
