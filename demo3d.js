@@ -60,7 +60,7 @@ class Scene3D {
   async load(clip) {
     const meta = await json(`${ROOT}${clip}/meta.json`);
     const [sb, db, tb] = await Promise.all(['static', 'dyn', 'tracks'].map(n => bin(`${ROOT}${clip}/${n}.bin`)));
-    this.clear(); this.meta = meta; const T = meta.T, med = meta.med, ps = med / 120;
+    this.clear(); this.meta = meta; const T = meta.T, med = meta.med, ps = med / 85;   // point size (v7: 1.4x larger than v6)
     // static cloud
     const [Ps, Cs] = decodePoints(sb, meta.n_static, meta);
     const gs = new THREE.BufferGeometry(); gs.setAttribute('position', new THREE.BufferAttribute(Ps, 3)); gs.setAttribute('color', new THREE.BufferAttribute(Cs, 3));
@@ -72,7 +72,7 @@ class Scene3D {
       Pd.set(P, off[f] * 3); Cd.set(C, off[f] * 3); byte += n * 9;
     }
     const gd = new THREE.BufferGeometry(); gd.setAttribute('position', new THREE.BufferAttribute(Pd, 3)); gd.setAttribute('color', new THREE.BufferAttribute(Cd, 3));
-    this.dyn = new THREE.Points(gd, new THREE.PointsMaterial({size: (meta.pivot || med) / 120 * 1.15, vertexColors: true, sizeAttenuation: true}));
+    this.dyn = new THREE.Points(gd, new THREE.PointsMaterial({size: (meta.pivot || med) / 85 * 1.15, vertexColors: true, sizeAttenuation: true}));
     this.dyn.frustumCulled = false; this.world.add(this.dyn);
     // tracks
     const NP = meta.n_tracks, F = new Float32Array(tb, 0, NP * T * 12), V = new Uint8Array(tb, NP * T * 12 * 4, NP * T);
