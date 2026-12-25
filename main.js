@@ -59,17 +59,16 @@
         rows: [['3PT', 17.47, 24.63], ['Co-op (AP)', 17.64, 24.23], ['Co-op (AR)', 13.59, 18.43], ['FoundationPose', 11.20, 12.49, 'strong'],
                ['RoDiT-1.3B', 5.07, 5.07, 'ours2'], ['RoDiT-14B', 4.61, 4.61, 'ours']] },
     ];
-    const FILL = { base: ['#565c66', '#3a3e45'], strong: ['#a3a9b3', '#737a85'], ours2: ['url(#gO2K)', 'url(#gO2bK)'], ours: ['url(#gOK)', 'url(#gObK)'] };
+    const FILL = { base: ['#bdb4a7', '#d3cbbf'], strong: ['#8a837a', '#b0a89d'], ours2: ['#6a5acd', '#a79cde'], ours: ['#dc7200', '#f1b56f'] };
     P.forEach((p, k) => {
       const host = document.getElementById(p.host); if (!host) return;
       const val = r => r[1 + p.key] ?? r[2 - p.key];
       const rows = [...p.rows].sort((a, b) => val(a) - val(b));
       const W = 520, L = 128, R = 12, RH = 34, BH = 12, top = 30, bw = W - L - R, x = v => L + v / p.max * bw, H = top + rows.length * RH;
-      const g = (id, a, b, op = 1) => `<linearGradient id="${id}${k}" x1="0" x2="1"><stop offset="0" stop-color="${a}" stop-opacity="${op}"/><stop offset="1" stop-color="${b}" stop-opacity="${op}"/></linearGradient>`;
-      let o = `<svg viewBox="0 0 ${W} ${H}" class="bar-svg" role="img"><defs>${g('gO', '#d8457c', '#f6a04d')}${g('gOb', '#d8457c', '#f6a04d', .55)}${g('gO2', '#7b5fd0', '#b9b4ff')}${g('gO2b', '#7b5fd0', '#b9b4ff', .5)}</defs>`;
+      let o = `<svg viewBox="0 0 ${W} ${H}" class="bar-svg" role="img">`;
       p.m.forEach((m, j) => { const lx = L + j * 92; o += `<rect x="${lx}" y="4" width="14" height="9" rx="2" fill="${FILL.base[j]}"/><text x="${lx + 19}" y="12" class="bl">${m}</text>`; });
       rows.forEach(([n, a, b, kind = 'base'], i) => {
-        const y = top + i * RH, f = FILL[kind].map(c => c.replace('K)', k + ')')), cls = kind === 'base' ? 'bn' : kind === 'strong' ? 'bn bs' : 'bn bo';
+        const y = top + i * RH, f = FILL[kind], cls = kind === 'base' ? 'bn' : kind === 'strong' ? 'bn bs' : 'bn bo';
         o += `<text x="${L - 10}" y="${y + BH + 4}" text-anchor="end" class="${cls}">${n}</text>`;
         [a, b].forEach((v, j) => {
           const yy = y + j * (BH + 2);
@@ -105,7 +104,7 @@
         const d = q.y.map((v, i) => `${i ? 'L' : 'M'}${X(q.x[i]).toFixed(1)} ${Y(v).toFixed(1)}`).join('');
         s += `<path d="${d}" fill="none" stroke="${q.c}" stroke-width="${q.w || 2}" stroke-linejoin="round" stroke-linecap="round"/>`;
         if (q.pts) q.y.forEach((v, i) => s += `<circle cx="${X(q.x[i])}" cy="${Y(v)}" r="3.2" fill="${q.c}"/>`);
-        if (q.dot) { const i = q.y.indexOf(Math.min(...q.y)); s += `<circle cx="${X(q.x[i])}" cy="${Y(q.y[i])}" r="4.5" fill="${q.c}" stroke="#151515" stroke-width="1.5"/>`; }
+        if (q.dot) { const i = q.y.indexOf(Math.min(...q.y)); s += `<circle cx="${X(q.x[i])}" cy="${Y(q.y[i])}" r="4.5" fill="${q.c}" stroke="#ece5da" stroke-width="1.5"/>`; }
       });
       s += '</g>';
       if (o.offTop) o.offTop.forEach(([txt, x, c]) => s += `<text x="${X(x)}" y="${T + 12}" class="loff" fill="${c}">${txt}</text>`);
@@ -114,17 +113,17 @@
     const key = (name, c, w = 3, cls = '') => `<span class="lk ${cls}"><i style="background:${c};height:${w}px"></i>${name}</span>`;
     const blocks = [...Array(30).keys()], BAND = { band: [13.5, 20.5], vlines: [14, 16, 18, 20] };
     const probe = { xr: [-.5, 29.5], yr: [19, 45], xt: [0, 4, 8, 12, 16, 20, 24, 28], yt: [20, 25, 30, 35, 40, 45], xl: 'Wan2.1-1.3B block', yl: 'Median rotation error (°)', ...BAND };
-    const SIG = [['0', '#e6e3ff'], ['0.1', '#c0baff'], ['0.2', '#f6a04d'], ['0.5', '#958df0'], ['0.75', '#6f63d0'], ['0.9', '#51479f']];
+    const SIG = [['0', '#a194df'], ['0.1', '#897ad4'], ['0.2', '#dc7200'], ['0.5', '#6f5fc6'], ['0.75', '#5443a6'], ['0.9', '#382c80']];
     chart('chSigma', { ...probe, series: SIG.map(([s, c]) => ({ x: blocks, y: PROBE.sigma[s], c, w: s === '0.2' ? 3.6 : 1.8, dot: 1 })),
       legend: SIG.map(([s, c]) => key(`σ = ${(+s).toFixed(2)}`, c, s === '0.2' ? 4 : 2, s === '0.2' ? 'on' : '')).join('') + '<span class="lk"><b class="bandkey"></b>blocks used</span>' });
-    const QKH = [['q', 'query q', '#b9b4ff'], ['k', 'key k', '#5ec8c0'], ['h', 'block output h', '#f6a04d']];
+    const QKH = [['q', 'query q', '#6a5acd'], ['k', 'key k', '#008f83'], ['h', 'block output h', '#dc7200']];
     chart('chQkh', { ...probe, series: QKH.map(([n, , c]) => ({ x: blocks, y: PROBE.qkh[n], c, w: 2.2, dot: 1 })),
       legend: QKH.map(([n, l, c]) => key(l, c, 2.5)).join('') + '<span class="lk"><b class="bandkey"></b>blocks used</span>' });
-    const CM = [['ProxyPose', 'ProxyPose†', '#5d636c'], ['MoSE3', 'MoSE3', '#a3a9b3'], ['RoDiT-1.3B', 'RoDiT-1.3B', '#b9b4ff'], ['RoDiT-14B', 'RoDiT-14B', '#f6a04d']];
+    const CM = [['ProxyPose', 'ProxyPose†', '#bdb4a7'], ['MoSE3', 'MoSE3', '#8a837a'], ['RoDiT-1.3B', 'RoDiT-1.3B', '#6a5acd'], ['RoDiT-14B', 'RoDiT-14B', '#dc7200']];
     const cs = k => CM.map(([m, , c]) => ({ x: COST[m].T, y: COST[m][k], c, w: m.startsWith('RoDiT') ? 3 : 2, pts: 1 }));
     const cx = { W: 360, H: 270, xr: [0, 820], xt: [0, 200, 400, 600, 800], xl: 'Input video length (frames)' };
-    chart('chTime', { ...cx, title: 'Inference time', yr: [0, 720], yt: [0, 200, 400, 600], yl: 'Seconds', series: cs('sec'), offTop: [['ProxyPose† ↑', 205, '#8b919a']] });
-    chart('chFlop', { ...cx, title: 'Compute', yr: [0, 125000], yt: [0, 40000, 80000, 120000], yl: 'TFLOPs', yfmt: v => v ? v / 1000 + 'k' : 0, series: cs('tflop'), offTop: [['ProxyPose† ↑', 255, '#8b919a']] });
+    chart('chTime', { ...cx, title: 'Inference time', yr: [0, 720], yt: [0, 200, 400, 600], yl: 'Seconds', series: cs('sec'), offTop: [['ProxyPose† ↑', 312, '#8a837a']] });
+    chart('chFlop', { ...cx, title: 'Compute', yr: [0, 125000], yt: [0, 40000, 80000, 120000], yl: 'TFLOPs', yfmt: v => v ? v / 1000 + 'k' : 0, series: cs('tflop'), offTop: [['ProxyPose† ↑', 312, '#8a837a']] });
     chart('chMem', { ...cx, title: 'Peak GPU memory', yr: [0, 70], yt: [0, 20, 40, 60], yl: 'GB', series: cs('gb') });
     const lg = document.getElementById('costLegend');
     if (lg) lg.innerHTML = [...CM].reverse().map(([m, l, c]) => key(l, c, m.startsWith('RoDiT') ? 4 : 2, m.startsWith('RoDiT') ? 'on' : '')).join('');
@@ -213,7 +212,7 @@
   function toast(msg) {
     let t = document.getElementById('toast');
     if (!t) { t = document.createElement('div'); t.id = 'toast';
-      t.style.cssText = 'position:fixed;left:50%;bottom:32px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 18px;border-radius:999px;font-size:14px;z-index:99;transition:opacity .3s;border:1px solid #333';
+      t.style.cssText = 'position:fixed;left:50%;bottom:32px;transform:translateX(-50%);background:#4b4640;color:#f5f1ea;padding:10px 18px;border-radius:999px;font-size:14px;z-index:99;transition:opacity .3s;border:0';
       document.body.appendChild(t); }
     t.textContent = msg; t.style.opacity = 1; clearTimeout(t._h); t._h = setTimeout(() => t.style.opacity = 0, 1600);
   }

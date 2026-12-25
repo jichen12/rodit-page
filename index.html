@@ -8,10 +8,9 @@
 <meta property="og:title" content="RoDiT: Dense Rotation Inference from Video Diffusion Transformers">
 <meta property="og:description" content="Dense per-pixel rotations and SE(3) tracks from monocular video, read out of a pretrained video DiT.">
 <meta property="og:image" content="assets/img/fig1_teaser.jpg">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=7e">
+<link rel="preload" href="assets/fonts/dmsans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/ebgaramond-600.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
 
@@ -37,7 +36,7 @@
 <section class="hero" id="top">
   <div class="hero-grid">
     <div class="hero-content">
-      <h1 class="hero-title"><span class="g-rodit">RoDiT</span>: <span class="nowrap">Reference-Free</span> Dense <span class="g-ro">Ro</span>tation Inference with Pretrained Video <span class="g-di">Di</span>ffusion <span class="g-t">T</span>ransformers</h1>
+      <h1 class="hero-title">RoDiT: <span class="nowrap">Reference-Free</span> Dense Rotation Inference with Pretrained Video Diffusion Transformers</h1>
       <p class="hero-desc">
         <b>TL;DR:</b> RoDiT extracts dense per-pixel 3D rotations directly from pretrained video diffusion transformers,
         outperforming both reference-free and reference-based methods without requiring reference depth or CAD models.
@@ -177,7 +176,7 @@
 
     <figure class="paper-fig reveal">
       <img src="assets/img/fig1_teaser.jpg" alt="RoDiT teaser: oriented 4D reconstructions, SE(3) tracks and dense rotation fields" loading="lazy">
-      <figcaption><b>RoDiT recovers dense per-pixel rotations from monocular video.</b> Top: oriented 4D reconstructions with SE(3) trajectories; each inset shows the dense rotation field of one frame. Bottom: SE(3) tracks and dense rotations.</figcaption>
+      <figcaption><b>RoDiT recovers dense per-pixel rotations from monocular video.</b> Left: input frames and their dense rotation fields. Right: SE(3) tracks in the reconstructed point cloud.</figcaption>
     </figure>
 
   </div>
@@ -326,7 +325,7 @@
 </footer>
 
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
-<script src="main.js?v=7e"></script>
-<script type="module" src="demo3d.js?v=7e"></script>
+<script src="main.js?v=8"></script>
+<script type="module" src="demo3d.js?v=8"></script>
 </body>
 </html>
